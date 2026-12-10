@@ -69,6 +69,7 @@ main{padding-top:16px;display:flex;flex-direction:column;gap:14px}
 .btn:active{transform:translateY(1px)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+#c-mode{margin:2px 0 8px}
 .chip{font:inherit;font-family:var(--f-mono);font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 10px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
 .kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}
@@ -388,7 +389,8 @@ footer{margin-top:20px;color:var(--muted);font-size:12px}
 <!-- FT4 -->
 <section class="panel" id="p-ft4" hidden>
   <div class="card chat">
-    <h2>FT4-Chat</h2>
+    <h2 id="c-title">FT4-Chat</h2>
+    <div class="chips" id="c-mode" role="group" aria-label="Betriebsart"><button class="chip" type="button" data-m="ft4" aria-pressed="true">FT4 · 7,5 s</button><button class="chip" type="button" data-m="ft8" aria-pressed="false">FT8 · 15 s</button></div>
     <div class="clock"><span>UTC <b id="f-utc">--:--:--</b></span><span>Slot <b id="f-slot">–</b></span><span>nächster in <b id="f-rem">–</b></span></div>
     <div class="bar" aria-hidden="true"><i id="f-bar"></i></div>
     <div class="btns">
@@ -398,7 +400,7 @@ footer{margin-top:20px;color:var(--muted);font-size:12px}
     </div>
     <div class="bar" id="mic-meter" hidden aria-hidden="true"><i id="mic-bar"></i></div>
     <p class="status" id="mic-status"></p>
-    <div class="thread" id="c-thread" role="log" aria-live="polite" aria-label="FT4-Nachrichten"></div>
+    <div class="thread" id="c-thread" role="log" aria-live="polite" aria-label="Nachrichten"></div>
     <div class="partner" id="c-partner" hidden></div>
     <div class="chips" id="c-suggest"></div>
     <form class="composer" id="c-form" autocomplete="off">
@@ -416,7 +418,7 @@ footer{margin-top:20px;color:var(--muted);font-size:12px}
           <label>Sendeslot<select id="tx-par"><option value="auto">automatisch (gegengleich zur Gegenstation)</option><option value="0">immer gerade</option><option value="1">immer ungerade</option></select></label>
           <label>Rapport, den ich sende (dB)<input id="q-out" value="-10" inputmode="numeric"></label>
         </div>
-        <p class="small muted">Gerade Slots starten bei 0, 15, 30 und 45 s, ungerade bei 7,5, 22,5, 37,5 und 52,5 s. Deine Gegenstation sendet im jeweils anderen. Bei „automatisch“ übernimmt die App den Takt der zuletzt per Mikrofon gehörten Gegenstation. Die Uhr deines Geräts muss per Zeitserver auf etwa eine Sekunde genau gehen.</p>
+        <p class="small muted" id="slot-help">Gerade Slots starten bei 0, 15, 30 und 45 s, ungerade bei 7,5, 22,5, 37,5 und 52,5 s. Deine Gegenstation sendet im jeweils anderen. Bei „automatisch“ übernimmt die App den Takt der zuletzt per Mikrofon gehörten Gegenstation. Die Uhr deines Geräts muss per Zeitserver auf etwa eine Sekunde genau gehen.</p>
         <div class="btns">
           <button class="btn ghost" id="tx-now" type="button">Sofort abspielen (ohne Slot)</button>
           <button class="btn ghost" id="tx-wav" type="button" hidden>Als WAV speichern</button>
@@ -1055,6 +1057,232 @@ function ft4Decode(samples, opts) {
 function ft4SlotInfo(ms) {
   var s = (ms % 60000) / 1000, idx = Math.floor(s / FT4_SLOT), into = s - idx * FT4_SLOT;
   return { idx: idx, into: into, remain: FT4_SLOT - into, even: idx % 2 === 0, start: idx * FT4_SLOT };
+}
+
+/* FT8-Engine: Töne erzeugen, GFSK-Signal synthetisieren, Audio dekodieren.
+   Nach dem Ablauf der Open-Source-Bibliothek ft8_lib (MIT) portiert.
+   Benutzt Packen, Auspacken, CRC, LDPC, Belief-Propagation, FFT und erf aus der FT4-Engine
+   (beide Verfahren teilen sich das 77-Bit-Nachrichtenformat, den CRC-14 und den LDPC(174,91)-Code).
+   Muss deshalb NACH der FT4-Engine stehen. Nur Top-Level-Deklarationen. */
+
+var FT8_SYMBOL_PERIOD = 0.16;
+var FT8_SLOT = 15;
+var FT8_NN = 79;
+var FT8_ND = 58;
+var FT8_BT = 2.0;
+var FT8_COSTAS = [3, 1, 4, 0, 6, 5, 2];
+var FT8_GRAY = [0, 1, 3, 2, 5, 6, 4, 7];
+
+/* 77-Bit-Nutzlast (10 Bytes) -> 79 Töne (0..7). Anders als FT4 ohne Verwürfelung (XOR). */
+function ft8Tones(payload) {
+  var cw = ft4Encode174(ft4AddCrc(payload));
+  var tones = new Uint8Array(FT8_NN), bi = 0, i;
+  for (i = 0; i < FT8_NN; i++) {
+    if (i < 7) tones[i] = FT8_COSTAS[i];
+    else if (i >= 36 && i < 43) tones[i] = FT8_COSTAS[i - 36];
+    else if (i >= 72) tones[i] = FT8_COSTAS[i - 72];
+    else {
+      var b3 = (cw[bi] << 2) | (cw[bi + 1] << 1) | cw[bi + 2];
+      bi += 3;
+      tones[i] = FT8_GRAY[b3];
+    }
+  }
+  return tones;
+}
+
+/* tones: 79 Töne, f0: Frequenz von Ton 0 in Hz. Liefert Float32Array mit 79*n_spsym Samples. */
+function ft8Synth(tones, f0, fs) {
+  fs = fs || 12000;
+  var nsp = Math.floor(0.5 + fs * FT8_SYMBOL_PERIOD), nsym = tones.length, nwave = nsym * nsp;
+  var K = 5.336446, i, j;
+  var pulse = new Float64Array(3 * nsp);
+  for (i = 0; i < 3 * nsp; i++) {
+    var t = i / nsp - 1.5;
+    pulse[i] = (ft4Erf(K * FT8_BT * (t + 0.5)) - ft4Erf(K * FT8_BT * (t - 0.5))) / 2;
+  }
+  var peak = 2 * Math.PI / nsp, base = 2 * Math.PI * f0 / fs;
+  var dphi = new Float64Array(nwave + 2 * nsp);
+  for (i = 0; i < dphi.length; i++) dphi[i] = base;
+  for (i = 0; i < nsym; i++) {
+    var ib = i * nsp;
+    for (j = 0; j < 3 * nsp; j++) dphi[j + ib] += peak * tones[i] * pulse[j];
+  }
+  for (j = 0; j < 2 * nsp; j++) {
+    dphi[j] += peak * pulse[j + nsp] * tones[0];
+    dphi[j + nsym * nsp] += peak * pulse[j] * tones[nsym - 1];
+  }
+  var sig = new Float32Array(nwave), phi = 0, TWO = 2 * Math.PI;
+  for (i = 0; i < nwave; i++) {
+    sig[i] = Math.sin(phi);
+    phi = (phi + dphi[i + nsp]) % TWO;
+  }
+  var nr = Math.floor(nsp / 8);
+  for (i = 0; i < nr; i++) {
+    var env = (1 - Math.cos(TWO * i / (2 * nr))) / 2;
+    sig[i] *= env; sig[nwave - 1 - i] *= env;
+  }
+  return sig;
+}
+
+/* Text -> {ok, samples, tones, payload, text, kind, durationSec}. Gleiche Parameter wie ft4Encode. */
+function ft8Encode(text, f0, fs, leadSec, tailSec, amp) {
+  fs = fs || 12000;
+  leadSec = leadSec === undefined ? 0.5 : leadSec;
+  tailSec = tailSec === undefined ? 0 : tailSec;
+  amp = amp === undefined ? 0.8 : amp;
+  var pk = ft4Pack(text);
+  if (!pk.ok) return pk;
+  var tones = ft8Tones(pk.payload);
+  var core = ft8Synth(tones, f0, fs);
+  var lead = Math.round(leadSec * fs), tail = Math.round(tailSec * fs);
+  var out = new Float32Array(lead + core.length + tail), i;
+  for (i = 0; i < core.length; i++) out[lead + i] = core[i] * amp;
+  return { ok: true, samples: out, tones: tones, payload: pk.payload, text: pk.text, kind: pk.kind, durationSec: core.length / fs };
+}
+
+/* ---------- Wasserfall, Sync-Suche, Dekodierung ---------- */
+
+function ft8Waterfall(x, fMin, fMax) {
+  var timeOsr = 2, freqOsr = 2, bs = Math.round(12000 * FT8_SYMBOL_PERIOD), sub = bs / timeOsr, nfft = bs * freqOsr;
+  var norm = 2 / nfft, win = new Float64Array(nfft), i, b, ts, fsub, bin;
+  for (i = 0; i < nfft; i++) { var sv = Math.sin(Math.PI * i / nfft); win[i] = norm * sv * sv; }
+  var minBin = Math.floor(fMin * FT8_SYMBOL_PERIOD), maxBin = Math.floor(fMax * FT8_SYMBOL_PERIOD) + 1;
+  var numBins = maxBin - minBin, numBlocks = Math.floor(x.length / bs);
+  var stride = timeOsr * freqOsr * numBins;
+  var mag = new Uint8Array(numBlocks * stride);
+  var pl = ft4FftPlan(nfft), last = new Float64Array(nfft);
+  var re = new Float64Array(nfft), im = new Float64Array(nfft), yr = new Float64Array(nfft), yi = new Float64Array(nfft);
+  var off = 0, pos = 0;
+  for (b = 0; b < numBlocks; b++) {
+    for (ts = 0; ts < timeOsr; ts++) {
+      for (i = 0; i < nfft - sub; i++) last[i] = last[i + sub];
+      for (i = nfft - sub; i < nfft; i++) { last[i] = x[pos]; pos++; }
+      for (i = 0; i < nfft; i++) { re[i] = win[i] * last[i]; im[i] = 0; }
+      ft4FftRec(re, im, 0, 1, nfft, yr, yi, 0, pl, 0);
+      for (fsub = 0; fsub < freqOsr; fsub++) {
+        for (bin = minBin; bin < maxBin; bin++) {
+          var sb = bin * freqOsr + fsub;
+          var m2 = yr[sb] * yr[sb] + yi[sb] * yi[sb];
+          var db = 10 * Math.log10(1e-12 + m2);
+          var sc = Math.floor(2 * db + 240);
+          mag[off++] = sc < 0 ? 0 : (sc > 255 ? 255 : sc);
+        }
+      }
+    }
+  }
+  return { mag: mag, numBlocks: numBlocks, numBins: numBins, timeOsr: timeOsr, freqOsr: freqOsr, stride: stride, minBin: minBin };
+}
+
+function ft8SyncScore(wf, c) {
+  var score = 0, num = 0, m, k, mag = wf.mag, st = wf.stride;
+  var base = ((c.timeOffset * wf.timeOsr + c.timeSub) * wf.freqOsr + c.freqSub) * wf.numBins + c.freqOffset;
+  for (m = 0; m < 3; m++) {
+    for (k = 0; k < 7; k++) {
+      var block = 36 * m + k, babs = c.timeOffset + block;
+      if (babs < 0) continue;
+      if (babs >= wf.numBlocks) break;
+      var p = base + block * st, sm = FT8_COSTAS[k], v = mag[p + sm];
+      if (sm > 0) { score += v - mag[p + sm - 1]; num++; }
+      if (sm < 7) { score += v - mag[p + sm + 1]; num++; }
+      if (k > 0 && babs > 0) { score += v - mag[p + sm - st]; num++; }
+      if (k + 1 < 7 && babs + 1 < wf.numBlocks) { score += v - mag[p + sm + st]; num++; }
+    }
+  }
+  if (num > 0) score = (score / num) | 0;
+  return score;
+}
+
+function ft8FindCandidates(wf, maxCand, minScore) {
+  var list = [], ts, fs, to, fo, c;
+  var toMax = Math.max(wf.numBlocks - 70, 20);
+  for (ts = 0; ts < wf.timeOsr; ts++) {
+    for (fs = 0; fs < wf.freqOsr; fs++) {
+      for (to = -10; to < toMax; to++) {
+        for (fo = 0; fo + 7 < wf.numBins; fo++) {
+          c = { timeOffset: to, timeSub: ts, freqSub: fs, freqOffset: fo, score: 0 };
+          c.score = ft8SyncScore(wf, c);
+          if (c.score >= minScore) list.push(c);
+        }
+      }
+    }
+  }
+  list.sort(function (a, b) { return b.score - a.score; });
+  return list.slice(0, maxCand);
+}
+
+function ft8Likelihood(wf, c) {
+  var N = FT4_N, llr = new Float64Array(N), k, base = ((c.timeOffset * wf.timeOsr + c.timeSub) * wf.freqOsr + c.freqSub) * wf.numBins + c.freqOffset;
+  for (k = 0; k < FT8_ND; k++) {
+    var sym = k + (k < 29 ? 7 : 14), bi = 3 * k, block = c.timeOffset + sym;
+    if (block < 0 || block >= wf.numBlocks) { llr[bi] = 0; llr[bi + 1] = 0; llr[bi + 2] = 0; continue; }
+    var p = base + sym * wf.stride, s = [], j;
+    for (j = 0; j < 8; j++) s[j] = wf.mag[p + FT8_GRAY[j]] * 0.5 - 120;
+    llr[bi] = Math.max(s[4], s[5], s[6], s[7]) - Math.max(s[0], s[1], s[2], s[3]);
+    llr[bi + 1] = Math.max(s[2], s[3], s[6], s[7]) - Math.max(s[0], s[1], s[4], s[5]);
+    llr[bi + 2] = Math.max(s[1], s[3], s[5], s[7]) - Math.max(s[0], s[2], s[4], s[6]);
+  }
+  var sum = 0, sum2 = 0, i;
+  for (i = 0; i < N; i++) { sum += llr[i]; sum2 += llr[i] * llr[i]; }
+  var variance = (sum2 - sum * sum / N) / N;
+  if (variance > 1e-9) {
+    var nf = Math.sqrt(24 / variance);
+    for (i = 0; i < N; i++) llr[i] *= nf;
+  }
+  return llr;
+}
+
+/* Kandidat dekodieren -> Nutzlast (Uint8Array(10)) oder null */
+function ft8DecodeCandidate(wf, c, maxIter) {
+  var llr = ft8Likelihood(wf, c);
+  var r = ft4Bp(llr, maxIter);
+  if (r.errors > 0) return null;
+  var a91 = new Uint8Array(12), i;
+  for (i = 0; i < FT4_K; i++) if (r.bits[i]) a91[i >> 3] |= 0x80 >> (i & 7);
+  var crcX = ((a91[9] & 0x07) << 11) | (a91[10] << 3) | (a91[11] >> 5);
+  a91[9] &= 0xF8; a91[10] = 0;
+  var crcC = ft4Crc14(a91, 82);
+  if (crcX !== crcC) return null;
+  var p = new Uint8Array(10);
+  for (i = 0; i < 10; i++) p[i] = a91[i];
+  return p;
+}
+
+/* Hauptfunktion. samples: Float32Array mit 12000 Hz (beliebig lang).
+   -> {results:[{text, kind, freq, time, score}], candidates, seconds} */
+function ft8Decode(samples, opts) {
+  opts = opts || {};
+  var fMin = opts.fMin || 200, fMax = opts.fMax || 3000, minScore = opts.minScore === undefined ? 10 : opts.minScore;
+  var maxIter = opts.maxIter || 25, i, peak = 0;
+  for (i = 0; i < samples.length; i++) { var a = samples[i] < 0 ? -samples[i] : samples[i]; if (a > peak) peak = a; }
+  var x = samples;
+  if (peak > 0) { x = new Float32Array(samples.length); var g = 0.8 / peak; for (i = 0; i < samples.length; i++) x[i] = samples[i] * g; }
+  var wf = ft8Waterfall(x, fMin, fMax);
+  var slots = Math.max(1, Math.ceil(x.length / 12000 / FT8_SLOT));
+  var maxCand = opts.maxCandidates || Math.min(600, 140 * slots);
+  var cands = ft8FindCandidates(wf, maxCand, minScore);
+  var results = [], done = [], ci, j;
+  for (ci = 0; ci < cands.length; ci++) {
+    var c = cands[ci], skip = false;
+    for (j = 0; j < done.length; j++) {
+      if (Math.abs(done[j].t - c.timeOffset) <= 2 && Math.abs(done[j].f - c.freqOffset) <= 2) { skip = true; break; }
+    }
+    if (skip) continue;
+    var p = ft8DecodeCandidate(wf, c, maxIter);
+    if (opts.onProgress && ci % 20 === 0) opts.onProgress(ci, cands.length);
+    if (!p) continue;
+    var u = ft4Unpack(p);
+    var freq = (wf.minBin + c.freqOffset + c.freqSub / wf.freqOsr) / FT8_SYMBOL_PERIOD;
+    var time = (c.timeOffset + c.timeSub / wf.timeOsr) * FT8_SYMBOL_PERIOD;
+    var dup = false;
+    for (j = 0; j < results.length; j++) {
+      if (results[j].text === u.text && Math.abs(results[j].time - time) < 2) { dup = true; break; }
+    }
+    done.push({ t: c.timeOffset, f: c.freqOffset });
+    if (dup) continue;
+    results.push({ text: u.text, kind: u.kind, ok: u.ok, freq: freq, time: time, score: c.score });
+  }
+  results.sort(function (a, b) { return a.time - b.time || a.freq - b.freq; });
+  return { results: results, candidates: cands.length, seconds: x.length / 12000 };
 }
 
 </script>
@@ -1899,10 +2127,16 @@ function ft4Messages(role, myCall, myGrid, theirCall, theirGrid, rOut, rIn){
     {who:'me',   text:th+' '+me+' 73'}
   ];
 }
-function ft4Slot(ms){
-  var s = (ms%60000)/1000, idx = Math.floor(s/7.5), into = s-idx*7.5;
-  return {idx:idx, into:into, remain:7.5-into, even:idx%2===0, start:idx*7.5};
+function ft4Slot(ms, len){
+  len = len || 7.5;
+  var s = (ms%60000)/1000, idx = Math.floor(s/len), into = s-idx*len;
+  return {idx:idx, into:into, remain:len-into, even:idx%2===0, start:idx*len};
 }
+/* Betriebsart: FT4 (7,5-s-Takt, 4 Töne) oder FT8 (15-s-Takt, 8 Töne) */
+var FT_MODES = {
+  ft4: { key:'ft4', name:'FT4', slot:7.5, bw:62.5,  keep:20, enc:function(a,b,c,d,e,f){ return ft4Encode(a,b,c,d,e,f); }, dec:function(x,o){ return ft4Decode(x,o); }, need:'mindestens 5 s' },
+  ft8: { key:'ft8', name:'FT8', slot:15,  bw:43.75, keep:40, enc:function(a,b,c,d,e,f){ return ft8Encode(a,b,c,d,e,f); }, dec:function(x,o){ return ft8Decode(x,o); }, need:'mindestens 13 s' }
+};
 //</core>
 
 (function(){
@@ -1924,7 +2158,7 @@ function ft4Slot(ms){
   myCall.value = load('ft_call', myCall.value); myGrid.value = load('ft_grid', myGrid.value);
 
   /* ---------- Reiter ---------- */
-  var TABS = [['locator','Locator'],['rufzeichen','Rufzeichen'],['relais','Relais'],['wetter','Funkwetter'],['sstv','SSTV'],['morse','Morse'],['ft4','FT4']];
+  var TABS = [['locator','Locator'],['rufzeichen','Rufzeichen'],['relais','Relais'],['wetter','Funkwetter'],['sstv','SSTV'],['morse','Morse'],['ft4','FT4/FT8']];
   var tabs = $('#tabs');
   TABS.forEach(function(t){
     var b = document.createElement('button');
@@ -2762,15 +2996,17 @@ function ft4Slot(ms){
   $('#t-again').addEventListener('click', function(){ if(tgroup) playGroup(); });
   $('#t-show').addEventListener('click', function(){ if(tgroup) $('#t-out').textContent = tgroup.split('').join(' '); });
 
-  /* ---------- FT4: Takt-Anzeige ---------- */
+  /* ---------- FT4/FT8: Takt-Anzeige ---------- */
+  var FM = FT_MODES[load('ft_mode','ft4')] || FT_MODES.ft4;
+  function slotMs(){ return FM.slot * 1000; }
   function p2(n){ return (n<10?'0':'')+n; }
   function tick(){
     if($('#p-ft4').hidden) return;
-    var ms = Date.now(), dt = new Date(ms), s = ft4Slot(ms);
+    var ms = Date.now(), dt = new Date(ms), s = ft4Slot(ms, FM.slot);
     $('#f-utc').textContent = p2(dt.getUTCHours())+':'+p2(dt.getUTCMinutes())+':'+p2(dt.getUTCSeconds());
     $('#f-slot').textContent = s.even?'gerade':'ungerade';
     $('#f-rem').textContent = nf(s.remain,1)+' s';
-    $('#f-bar').style.width = (s.into/7.5*100)+'%';
+    $('#f-bar').style.width = (s.into/FM.slot*100)+'%';
   }
   setInterval(tick, 100);
 
@@ -2837,21 +3073,21 @@ function ft4Slot(ms){
   var chat = { msgs: [], nid: 1, partner: '', done: false, filter: 'all', parity: null, sending: null };
   function meCall(){ return myCall.value.trim().toUpperCase(); }
   function utcClock(ms){ var d = new Date(ms); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ':' + p2(d.getUTCSeconds()); }
-  function slotLabel(ms){ return utcClock(ms) + (ms % 15000 ? ',5' : ''); }
+  function slotLabel(ms){ return utcClock(ms) + (ms % 1000 ? ',5' : ''); }
   function txFreq(){ return Math.max(200, Math.min(3000, +txHz.value || 1500)); }
   function renderTx(quiet){
     if(!txMsg.value.trim()){ txInfo.textContent = ''; if(!quiet) setStatus(txSt, 'Bitte zuerst eine Nachricht eingeben.', 'bad'); return false; }
-    var e = ft4Encode(txMsg.value, txFreq(), 12000, 0.5, 0, 0.8);
+    var e = FM.enc(txMsg.value, txFreq(), 12000, 0.5, 0, 0.8);
     if(!e.ok){ txInfo.textContent = e.error; if(!quiet) setStatus(txSt, e.error, 'bad'); return false; }
-    txInfo.textContent = e.text + ' (' + (e.kind === 'std' ? 'Standardnachricht' : 'Freitext') + ', ' + nf(txFreq(), 0) + ' bis ' + nf(txFreq() + 62.5, 0) + ' Hz, ' + nf(e.durationSec, 2) + ' s)';
+    txInfo.textContent = e.text + ' (' + (e.kind === 'std' ? 'Standardnachricht' : 'Freitext') + ', ' + nf(txFreq(), 0) + ' bis ' + nf(txFreq() + FM.bw, 0) + ' Hz, ' + nf(e.durationSec, 2) + ' s)';
     setStatus(txSt, '');
     return true;
   }
   function nextSlotStart(parity){
-    var now = Date.now(), base = Math.floor(now / 60000) * 60000, k = Math.ceil((now + 300 - base) / 7500), i;
-    if(parity == null) return base + k * 7500;
-    for(i = 0; i < 4; i++, k++) if(k % 2 === parity) return base + k * 7500;
-    return base + k * 7500;
+    var L = slotMs(), now = Date.now(), base = Math.floor(now / 60000) * 60000, k = Math.ceil((now + 300 - base) / L), i;
+    if(parity == null) return base + k * L;
+    for(i = 0; i < 4; i++, k++) if(k % 2 === parity) return base + k * L;
+    return base + k * L;
   }
   function txParity(){ var v = $('#tx-par').value; return v === 'auto' ? (chat.parity == null ? null : 1 - chat.parity) : +v; }
 
@@ -2999,14 +3235,14 @@ function ft4Slot(ms){
   function chatSend(inSlot){
     if(player.src || chat.sending){ setStatus(txSt, 'Es läuft noch eine Sendung. Tippe zuerst auf „Sendung abbrechen“.', 'bad'); return; }
     if(!renderTx(false)) return;
-    var hz = txFreq(), e = ft4Encode(txMsg.value, hz, 12000, 0.5, 0, 0.8), at = inSlot ? nextSlotStart(txParity()) : 0, tk = e.text.split(' ');
+    var hz = txFreq(), mode = FM, e = mode.enc(txMsg.value, hz, 12000, 0.5, 0, 0.8), at = inSlot ? nextSlotStart(txParity()) : 0, tk = e.text.split(' ');
     var m = addMsg({ dir: 'out', text: e.text, hz: hz, at: at || Date.now() }, true);
     chat.sending = m; $('#tx-stopbox').hidden = false;
     if(tk[tk.length - 1] === '73') chat.done = true;
     txMsg.value = ''; renderTx(true); renderSide();
     setSt(m, 'wartet auf Slot');
     function finish(t){ chat.sending = null; $('#tx-stopbox').hidden = true; setSt(m, t); }
-    playAudio(function(fs){ return ft4Encode(e.text, hz, fs, 0.5, 0.2, 0.8).samples; }, at, {
+    playAudio(function(fs){ return mode.enc(e.text, hz, fs, 0.5, 0.2, 0.8).samples; }, at, {
       tick: function(toStart, total){
         if(toStart > 0) setSt(m, 'wartet auf Slot, noch ' + nf(toStart / 1000, 0) + ' s');
         else setSt(m, 'sendet … ' + nf(Math.min(total, -toStart / 1000), 0) + ' von ' + nf(total, 0) + ' s');
@@ -3028,17 +3264,17 @@ function ft4Slot(ms){
   txHz.addEventListener('input', function(){ renderTx(true); });
 
   /* Empfang aus Datei */
-  function runFt4Decode(x, prefix){
+  function runFtDecode(x, prefix){
     setStatus(rxSt, 'Dekodiere …');
     setTimeout(function(){
       var t0 = Date.now(), r;
-      try{ r = ft4Decode(x, {}); }catch(e){ setStatus(rxSt, 'Fehler beim Dekodieren: ' + e.message, 'bad'); return; }
+      try{ r = FM.dec(x, {}); }catch(e){ setStatus(rxSt, 'Fehler beim Dekodieren: ' + e.message, 'bad'); return; }
       var rs = r.results.slice().sort(function(a, b){ return a.time - b.time || a.freq - b.freq; });
       if(rs.length) addSys((prefix || 'Aufnahme: ') + nf(r.seconds, 1) + ' s Audio ausgewertet');
       rs.forEach(function(q){ addIn(q, nf(q.time, 1) + ' s', null, false); });
       var dt = Date.now() - t0;
       setStatus(rxSt, (prefix || '') + (rs.length ? rs.length + ' Nachricht(en) in ' + nf(r.seconds, 1) + ' s Audio gefunden (' + dt + ' ms). Sie stehen oben im Chat.' :
-        'Keine FT4-Nachricht gefunden. Prüfe, ob die Aufnahme einen ganzen Slot (mindestens 5 s) mit hörbarem Signal enthält und die Frequenz zwischen 200 und 3000 Hz liegt.'), rs.length ? 'good' : '');
+        'Keine ' + FM.name + '-Nachricht gefunden. Prüfe, ob die Aufnahme einen ganzen Slot (' + FM.need + ') mit hörbarem Signal enthält und die Frequenz zwischen 200 und 3000 Hz liegt.'), rs.length ? 'good' : '');
     }, 30);
   }
   $('#rx-go').addEventListener('click', function(){
@@ -3047,20 +3283,22 @@ function ft4Slot(ms){
     setStatus(rxSt, 'Lese Datei …');
     loadAudio(f, 12000).then(function(x){
       if(x.length > 12000 * 600){ setStatus(rxSt, 'Die Aufnahme ist länger als 10 Minuten. Bitte schneide ein kürzeres Stück aus.', 'bad'); return; }
-      runFt4Decode(x);
+      runFtDecode(x);
     }).catch(function(){ setStatus(rxSt, 'Die Datei konnte nicht gelesen werden. Versuche WAV oder MP3.', 'bad'); });
   });
   $('#rx-self').addEventListener('click', function(){
     var me = meCall() || 'DL1ABC';
-    var parts = [['CQ OE6XYZ JN76', 900, 0.4], ['CQ HB9ABC JN47', 1700, 1.9], [me + ' OE6XYZ -10', 1300, 15.6]];
-    var n = Math.round(22.5 * 12000), x = gaussNoise(n, Math.sqrt(0.32 / Math.pow(10, -0.8) * 2.4)), i;
+    var is8 = FM.key === 'ft8';
+    var parts = is8 ? [['CQ OE6XYZ JN76', 900, 0.4], ['CQ HB9ABC JN47', 1700, 0.9], [me + ' OE6XYZ -10', 1300, 15.6]]
+                    : [['CQ OE6XYZ JN76', 900, 0.4], ['CQ HB9ABC JN47', 1700, 1.9], [me + ' OE6XYZ -10', 1300, 15.6]];
+    var n = Math.round((is8 ? 30 : 22.5) * 12000), x = gaussNoise(n, Math.sqrt(0.32 / Math.pow(10, -0.8) * 2.4)), i;
     parts.forEach(function(p){
-      var e = ft4Encode(p[0], p[1], 12000, 0, 0, 0.8), at = Math.round(p[2] * 12000);
+      var e = FM.enc(p[0], p[1], 12000, 0, 0, 0.8), at = Math.round(p[2] * 12000);
       if(!e.ok) return;
       for(i = 0; i < e.samples.length && at + i < n; i++) x[at + i] += e.samples[i];
     });
     setStatus(rxSt, 'Selbsttest: drei Signale mit Rauschen (−8 dB) erzeugt. ');
-    runFt4Decode(x, 'Selbsttest: ');
+    runFtDecode(x, 'Selbsttest: ');
   });
 
   /* ---------- SSTV senden ---------- */
@@ -3221,8 +3459,8 @@ function ft4Slot(ms){
   if(standalone){ $('#tx-wav').hidden = false; $('#sx-wav').hidden = false; }
   $('#tx-wav').addEventListener('click', function(){
     if(!renderTx()) return;
-    var e = ft4Encode(txMsg.value, txFreq(), 12000, 0.5, 0.5, 0.8);
-    saveBlob('ft4-sendung.wav', wavBlob(e.samples, 12000)).then(function(){ setStatus(txSt, 'WAV gespeichert (12 kHz, mono).', 'good'); }, function(){ setStatus(txSt, 'Speichern nicht möglich.', 'bad'); });
+    var e = FM.enc(txMsg.value, txFreq(), 12000, 0.5, 0.5, 0.8);
+    saveBlob(FM.key + '-sendung.wav', wavBlob(e.samples, 12000)).then(function(){ setStatus(txSt, 'WAV gespeichert (12 kHz, mono).', 'good'); }, function(){ setStatus(txSt, 'Speichern nicht möglich.', 'bad'); });
   });
   $('#sx-wav').addEventListener('click', function(){
     var m = sstvMode(sxMode.value), rgba = sxCan.getContext('2d').getImageData(0, 0, m.w, m.h).data;
@@ -3232,7 +3470,32 @@ function ft4Slot(ms){
     }, 30);
   });
 
-  /* ---------- FT4 live ---------- */
+  /* ---------- Betriebsart wechseln ---------- */
+  function applyMode(){
+    $('#c-title').textContent = FM.name + '-Chat';
+    Array.prototype.forEach.call($('#c-mode').children, function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-m') === FM.key ? 'true' : 'false'); });
+    $('#slot-help').textContent = FM.key === 'ft8'
+      ? 'Gerade Slots starten bei 0 und 30 s, ungerade bei 15 und 45 s. Deine Gegenstation sendet im jeweils anderen. Bei „automatisch“ übernimmt die App den Takt der zuletzt per Mikrofon gehörten Gegenstation. Die Uhr deines Geräts muss per Zeitserver auf etwa eine Sekunde genau gehen.'
+      : 'Gerade Slots starten bei 0, 15, 30 und 45 s, ungerade bei 7,5, 22,5, 37,5 und 52,5 s. Deine Gegenstation sendet im jeweils anderen. Bei „automatisch“ übernimmt die App den Takt der zuletzt per Mikrofon gehörten Gegenstation. Die Uhr deines Geräts muss per Zeitserver auf etwa eine Sekunde genau gehen.';
+    $('#rx-go').textContent = 'Dekodieren';
+    tick(); renderTx(true);
+  }
+  Array.prototype.forEach.call($('#c-mode').children, function(b){
+    b.addEventListener('click', function(){
+      var k = b.getAttribute('data-m');
+      if(k === FM.key) return;
+      if(player.src || chat.sending){ setStatus(txSt, 'Es läuft noch eine Sendung. Tippe zuerst auf „Sendung abbrechen“, dann kannst du die Betriebsart wechseln.', 'bad'); return; }
+      var wasLive = !!live.timer;
+      if(wasLive){ liveReset(); }
+      FM = FT_MODES[k]; save('ft_mode', k);
+      chat.parity = null;
+      applyMode();
+      addSys('Betriebsart ' + FM.name + ' (' + nf(FM.slot, FM.slot % 1 ? 1 : 0) + '-s-Takt)');
+      setStatus(micSt, wasLive ? 'Das Mikrofon wurde wegen des Wechsels gestoppt. Starte es neu, dann hört die App im ' + FM.name + '-Takt zu.' : '');
+    });
+  });
+
+  /* ---------- FT4/FT8 live ---------- */
   var micSt = $('#mic-status'), live = { timer: null, rows: [], next: 0 };
   function liveReset(){
     if(live.timer){ clearInterval(live.timer); live.timer = null; }
@@ -3240,28 +3503,29 @@ function ft4Slot(ms){
     $('#rx-mic').hidden = false; $('#rx-micstop').hidden = true; $('#mic-meter').hidden = true;
   }
   function liveDecode(slotStart){
-    var rate = mic.rate, i0 = Math.round((slotStart - 400 - mic.startEpoch) / 1000 * rate), i1 = Math.round((slotStart + 7500 - mic.startEpoch) / 1000 * rate);
+    var L = slotMs(), rate = mic.rate, i0 = Math.round((slotStart - 400 - mic.startEpoch) / 1000 * rate), i1 = Math.round((slotStart + L - mic.startEpoch) / 1000 * rate);
     if(i0 < mic.base || i0 < 0) return;
-    var r = ft4Decode(aioResample(micSlice(i0, i1), rate, 12000), {});
-    var par = Math.round(slotStart / 7500) % 2, lab = slotLabel(slotStart);
+    var r = FM.dec(aioResample(micSlice(i0, i1), rate, 12000), {});
+    var par = Math.round(slotStart / L) % 2, lab = slotLabel(slotStart);
     r.results.sort(function(a, b){ return a.freq - b.freq; }).forEach(function(q){ addIn(q, lab, par, true); });
-    live.last = 'Slot ' + utcClock(slotStart) + (slotStart % 15000 ? ',5' : '') + ' UTC: ' + (r.results.length ? r.results.length + ' Nachricht(en)' : 'nichts dekodiert') + '. ';
+    live.last = 'Slot ' + slotLabel(slotStart) + ' UTC: ' + (r.results.length ? r.results.length + ' Nachricht(en)' : 'nichts dekodiert') + '. ';
   }
   function liveTick(){
     var now = Date.now();
-    if(now >= live.next){ var ss = live.next - 300 - 7500; live.next += 7500; try{ liveDecode(ss); }catch(e){ live.last = 'Fehler beim Dekodieren: ' + e.message + '. '; } now = Date.now(); }
+    if(now >= live.next){ var ss = live.next - 300 - slotMs(); live.next += slotMs(); try{ liveDecode(ss); }catch(e){ live.last = 'Fehler beim Dekodieren: ' + e.message + '. '; } now = Date.now(); }
     setStatus(micSt, (live.last || '') + 'Hört zu, nächste Auswertung in ' + nf(Math.max(0, live.next - now) / 1000, 0) + ' s (Slot-Ende ' + utcClock(live.next - 300) + ' UTC).' + (mic.clipUntil > now ? ' Eingang übersteuert, Lautstärke am Gerät senken.' : ''));
   }
   $('#rx-mic').addEventListener('click', function(){
     setStatus(micSt, 'Frage Mikrofon an …');
-    micStart(20, levelSetter($('#mic-bar'))).then(function(){
+    micStart(FM.keep, levelSetter($('#mic-bar'))).then(function(){
       live.last = ''; addSys('Mikrofon gestartet');
       $('#rx-mic').hidden = true; $('#rx-micstop').hidden = false; $('#mic-meter').hidden = false;
-      live.next = (Math.floor(Date.now() / 7500) + 2) * 7500 + 300;
+      live.next = (Math.floor(Date.now() / slotMs()) + 2) * slotMs() + 300;
       live.timer = setInterval(liveTick, 250); liveTick();
     }).catch(function(e){ liveReset(); setStatus(micSt, micErrText(e), 'bad'); });
   });
   $('#rx-micstop').addEventListener('click', function(){ liveReset(); setStatus(micSt, 'Mikrofon gestoppt.'); addSys('Mikrofon gestoppt'); });
+  applyMode();
 
   /* ---------- SSTV Aufnahme ---------- */
   var rec = { timer: null, t0: 0, next: 0, busy: false, info: '' };
