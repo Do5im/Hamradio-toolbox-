@@ -117,6 +117,18 @@ details.more>div{padding:4px 12px 12px;display:flex;flex-direction:column;gap:12
 .tg{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);font-family:var(--f-mono);overflow-wrap:anywhere}
 .tg.ok{border-color:var(--ok);color:var(--ok)}
 .tg.bad{border-color:var(--bad);color:var(--bad)}
+#w-hf th,#w-hf td{padding:6px 4px}
+#w-hf .rt{padding:1px 6px;font-size:12px}
+#w-hf th{letter-spacing:.02em}
+.rt{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:12.5px;font-family:var(--f-mono)}
+.rt.r3{border-color:var(--ok);color:var(--ok);font-weight:600}
+.rt.r2{border-color:var(--accent);color:var(--accent)}
+.rt.r1{color:var(--muted)}
+.rt.r0{color:var(--muted);border-style:dashed}
+.vr{border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:2px}
+.vr:first-child{border-top:0}
+.vh{font-family:var(--f-head);font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.vt{font-size:14px;overflow-wrap:anywhere}
 canvas.map{display:block;width:100%;aspect-ratio:4/3;height:auto;border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:pan-y pinch-zoom;background:var(--sea)}
 .bar{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .bar>i{display:block;height:100%;width:0;background:var(--accent)}
@@ -234,6 +246,37 @@ footer{margin-top:20px;color:var(--muted);font-size:12px}
     <div class="btns"><button class="btn ghost" id="r-more" type="button" hidden>Weitere anzeigen</button></div>
     <p class="small muted"><span id="r-stand"></span>Relaisdaten bereitgestellt von <a href="https://www.12db.de/relais/" target="_blank" rel="noopener">12db.de</a>. Der Status beschreibt die zuletzt dokumentierte Lage, nicht den Betrieb in Echtzeit. Die Standorte sind die Mitten von Locatorfeldern, nicht die genauen Standorte. Prüfe Frequenz, Ablage und Ton vor dem Betrieb.</p>
     <p class="small muted">Datenschutz: Für die Umkreissuche sendet die App deinen Standort auf etwa 1 km gerundet an 12db.de. Gespeichert wird er in der App nicht.</p>
+  </div>
+</section>
+<section class="panel" id="p-wetter" hidden>
+  <div class="card">
+    <h2>Sonne und Magnetfeld</h2>
+    <div class="btns"><button class="btn" id="w-go" type="button">Aktualisieren</button></div>
+    <p class="status" id="w-status"></p>
+    <div class="lcds" id="w-tiles"></div>
+    <div class="row">
+      <label>Sonnenfluss SFI<input id="w-sfi" inputmode="decimal" placeholder="z. B. 120"></label>
+      <label>Kp-Index<input id="w-kp" inputmode="decimal" placeholder="z. B. 2"></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="w-flare"> Gerade ein starker Flare (Klasse M oder X)</label>
+    <p class="small muted">Die beiden Felder füllen sich mit den aktuellen NOAA-Werten. Du kannst sie überschreiben, zum Beispiel mit Zahlen von einer anderen Quelle oder zum Ausprobieren.</p>
+  </div>
+  <div class="card">
+    <h2>Kurzwelle: 160 m bis 10 m</h2>
+    <p class="small" id="w-sun"></p>
+    <p id="w-best"></p>
+    <div class="scroll"><table id="w-hf"></table></div>
+    <p class="small muted">Das ist eine grobe Faustformel für Weitverkehr (DX) aus Sonnenfluss, Kp-Index und Tageszeit an deinem Standort. Nachts sind die tiefen Bänder offen, tagsüber die hohen, dazwischen liegt die Dämmerung (Greyline), in der 160 m bis 40 m oft besonders gut gehen. Auf den tiefen Bändern sind tagsüber trotzdem Verbindungen im Nahbereich (bis einige hundert Kilometer) möglich. Jahreszeit, Weglänge und lokale Störungen fließen nicht ein. Prüfe die Lage mit Baken, PSK Reporter oder WSPR.</p>
+  </div>
+  <div class="card">
+    <h2>UKW und darüber: 6 m, 2 m, 70 cm</h2>
+    <div id="w-vhf"></div>
+    <p class="small muted">Die Tropo-Einschätzung ergibt sich aus Luftdruck und Temperaturschichtung (Inversion) laut Wettermodell am Ort deines Locators. Sie zeigt, wo Überreichweiten möglich sind, aber nicht ihre Reichweite oder Dauer.</p>
+  </div>
+  <div class="card">
+    <h2>Quellen und Echtzeit-Karten</h2>
+    <p class="small muted">Sonnen- und Magnetfelddaten: <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA Space Weather Prediction Center</a> (öffentlich). Wetterdaten für Tropo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0, nicht kommerziell). Für die Abfrage sendet die App deinen Standort auf etwa 10 km gerundet an Open-Meteo, gespeichert wird er nicht.</p>
+    <p class="small muted">Echte Bandöffnungen siehst du dort: <a href="https://pskreporter.info/pskmap.html" target="_blank" rel="noopener">PSK Reporter</a>, <a href="https://www.wsprnet.org/drupal/wsprnet/map" target="_blank" rel="noopener">WSPR-Karte</a>, <a href="https://www.dxinfocentre.com/tropo.html" target="_blank" rel="noopener">Tropo-Vorhersage</a>.</p>
   </div>
 </section>
 <section class="panel" id="p-sstv" hidden>
@@ -1881,7 +1924,7 @@ function ft4Slot(ms){
   myCall.value = load('ft_call', myCall.value); myGrid.value = load('ft_grid', myGrid.value);
 
   /* ---------- Reiter ---------- */
-  var TABS = [['locator','Locator'],['rufzeichen','Rufzeichen'],['relais','Relais'],['sstv','SSTV'],['morse','Morse'],['ft4','FT4']];
+  var TABS = [['locator','Locator'],['rufzeichen','Rufzeichen'],['relais','Relais'],['wetter','Funkwetter'],['sstv','SSTV'],['morse','Morse'],['ft4','FT4']];
   var tabs = $('#tabs');
   TABS.forEach(function(t){
     var b = document.createElement('button');
@@ -1898,6 +1941,7 @@ function ft4Slot(ms){
     if(id==='ft4') tick();
     if(id==='locator') mapDraw();
     if(id==='relais') relShow();
+    if(id==='wetter') wxShow();
   }
   window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
 
@@ -2384,6 +2428,205 @@ function ft4Slot(ms){
   function relShow(){
     RM.ready = true; relCenterInfo();
     if(!rel.loaded && !rel.ctl) relLoad(false, true); else RM.draw();
+  }
+
+  /* ---------- Funkwetter ---------- */
+  var NOAA = 'https://services.swpc.noaa.gov';
+  var wx = { sfi: null, kp: null, xr: null, speed: null, bz: null, scales: null, tropo: null, at: 0, loadedAt: 0, ctl: 0, manual: false };
+  function deg(r){ return r * 180 / Math.PI; }
+  function wnum(v){ var n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; }
+  function getJson(url, ms){
+    return new Promise(function(resolve){
+      var done = false, ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if(!done){ done = true; if(ctl) ctl.abort(); resolve(null); } }, ms || 12000);
+      fetch(url, ctl ? { signal: ctl.signal } : {}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){ if(!done){ done = true; clearTimeout(t); resolve(d); } }, function(){ if(!done){ done = true; clearTimeout(t); resolve(null); } });
+    });
+  }
+  /* Tabelle als Liste von Objekten: akzeptiert [{..}] und [[kopf],[zeile]...] */
+  function rowsOf(d){
+    if(!Array.isArray(d) || !d.length) return [];
+    if(Array.isArray(d[0])){
+      var head = d[0].map(function(h){ return String(h); });
+      return d.slice(1).map(function(r){ var o = {}; head.forEach(function(h, i){ o[h] = r[i]; }); return o; });
+    }
+    return d;
+  }
+  function lastNum(rows, re, filter){
+    var i, k, v;
+    for(i = rows.length - 1; i >= 0; i--){
+      if(filter && !filter(rows[i])) continue;
+      for(k in rows[i]) if(re.test(k)){ v = wnum(rows[i][k]); if(v !== null) return v; }
+    }
+    return null;
+  }
+  function xrayClass(f){
+    if(f == null) return '–';
+    var c = f >= 1e-4 ? 'X' : f >= 1e-5 ? 'M' : f >= 1e-6 ? 'C' : f >= 1e-7 ? 'B' : 'A', base = { X: 1e-4, M: 1e-5, C: 1e-6, B: 1e-7, A: 1e-8 }[c];
+    return c + nf(f / base, 1);
+  }
+  function wxLoad(){
+    var st = $('#w-status'), ok = 0, total = 0;
+    setStatus(st, 'Lade Daten von NOAA und Open-Meteo …');
+    wx.ctl++; var my = wx.ctl;
+    var jobs = [
+      getJson(NOAA + '/json/f107_cm_flux.json').then(function(d){ var r = rowsOf(d); wx.sfi = lastNum(r, /^flux$/i) ; if(wx.sfi === null) return getJson(NOAA + '/products/10cm-flux-30-day.json').then(function(d2){ wx.sfi = lastNum(rowsOf(d2), /flux/i); }); }),
+      getJson(NOAA + '/products/noaa-planetary-k-index.json').then(function(d){ wx.kp = lastNum(rowsOf(d), /^kp$/i); }),
+      getJson(NOAA + '/json/goes/primary/xrays-6-hour.json').then(function(d){ var r = rowsOf(d); wx.xr = lastNum(r, /^flux$/i, function(x){ return !x.energy || /0\.1-0\.8/.test(String(x.energy)); }); }),
+      getJson(NOAA + '/products/noaa-scales.json').then(function(d){ wx.scales = d && typeof d === 'object' ? d : null; }),
+      getJson(NOAA + '/products/summary/solar-wind-speed.json').then(function(d){ wx.speed = d ? wnum(d.WindSpeed) : null; }),
+      getJson(NOAA + '/products/summary/solar-wind-mag-field.json').then(function(d){ wx.bz = d ? wnum(d.Bz) : null; })
+    ];
+    var c = wxCenter();
+    if(c){
+      jobs.push(getJson('https://api.open-meteo.com/v1/forecast?latitude=' + c.lat.toFixed(1) + '&longitude=' + c.lon.toFixed(1) + '&hourly=surface_pressure,temperature_2m,temperature_850hPa&forecast_days=2&timezone=UTC').then(function(d){ wx.tropo = wxTropoParse(d); }));
+    }
+    Promise.all(jobs).then(function(){
+      if(my !== wx.ctl) return;
+      var found = [wx.sfi, wx.kp, wx.xr, wx.scales, wx.speed, wx.tropo].filter(function(v){ return v !== null && v !== undefined; }).length;
+      total = jobs.length; wx.loadedAt = Date.now();
+      if(wx.sfi !== null) $('#w-sfi').value = String(Math.round(wx.sfi)); 
+      if(wx.kp !== null) $('#w-kp').value = String(Math.round(wx.kp * 10) / 10).replace('.', ',');
+      wx.manual = false;
+      if(!found) setStatus(st, 'Keine Daten bekommen. ' + (standalone ? 'Prüfe die Internetverbindung oder trage Sonnenfluss und Kp unten von Hand ein.' : 'Auf claude.ai ist die Abfrage gesperrt. Trage Sonnenfluss und Kp von Hand ein oder nutze die eigene Seite oder App.'), 'bad');
+      else setStatus(st, 'Stand ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' + (found < 6 ? ' (nicht alle Quellen lieferten Daten, fehlende Werte zeigen „–“)' : '') + '.', 'good');
+      wxRender();
+    });
+  }
+  function wxTropoParse(d){
+    try{
+      var h = d.hourly, i, now = new Date().toISOString().slice(0, 13), i0 = 0, out = [], p, t2, t8, dz, lapse;
+      for(i = 0; i < h.time.length; i++) if(h.time[i].slice(0, 13) >= now){ i0 = i; break; }
+      for(i = i0; i < Math.min(h.time.length, i0 + 25); i++){
+        p = h.surface_pressure[i]; t2 = h.temperature_2m[i]; t8 = h.temperature_850hPa[i];
+        if(p == null || t2 == null || t8 == null || p <= 860) continue;
+        dz = 29.27 * ((t2 + t8) / 2 + 273.15) * Math.log(p / 850);
+        lapse = (t2 - t8) / dz * 1000;
+        out.push({ t: h.time[i] + ':00Z', p: p, lapse: lapse });
+      }
+      return out.length ? out : null;
+    }catch(e){ return null; }
+  }
+  function wxCenter(){ var g = gridToLatLon(myGrid.value); return g ? { lat: g.lat, lon: g.lon, grid: latLonToGrid(g.lat, g.lon, 6) } : null; }
+
+  /* Sonnenstand (NOAA-Näherung) */
+  function sunElev(lat, lon, ms){
+    var jd = ms / 86400000 + 2440587.5, T = (jd - 2451545) / 36525;
+    var L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360, M = 357.52911 + T * (35999.05029 - 0.0001537 * T), e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+    var C = Math.sin(rad(M)) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(rad(2 * M)) * (0.019993 - 0.000101 * T) + Math.sin(rad(3 * M)) * 0.000289;
+    var om = 125.04 - 1934.136 * T, lam = L0 + C - 0.00569 - 0.00478 * Math.sin(rad(om));
+    var eps = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(rad(om));
+    var decl = Math.asin(Math.sin(rad(eps)) * Math.sin(rad(lam))), y = Math.pow(Math.tan(rad(eps / 2)), 2);
+    var eqt = 4 * deg(y * Math.sin(2 * rad(L0)) - 2 * e * Math.sin(rad(M)) + 4 * e * y * Math.sin(rad(M)) * Math.cos(2 * rad(L0)) - 0.5 * y * y * Math.sin(4 * rad(L0)) - 1.25 * e * e * Math.sin(2 * rad(M)));
+    var d = new Date(ms), mins = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60;
+    var ha = (mins + eqt + 4 * lon) / 4 - 180;
+    return deg(Math.asin(Math.sin(rad(lat)) * Math.sin(decl) + Math.cos(rad(lat)) * Math.cos(decl) * Math.cos(rad(ha))));
+  }
+  function sunEvents(lat, lon, from){
+    var out = { rise: null, set: null }, prev = sunElev(lat, lon, from), t, cur;
+    for(t = from + 120000; t <= from + 26 * 3600000; t += 120000){
+      cur = sunElev(lat, lon, t);
+      if(prev < -0.833 && cur >= -0.833 && !out.rise) out.rise = t;
+      if(prev >= -0.833 && cur < -0.833 && !out.set) out.set = t;
+      prev = cur;
+    }
+    return out;
+  }
+  var HFB = [[160, 1.9], [80, 3.65], [60, 5.35], [40, 7.1], [30, 10.12], [20, 14.2], [17, 18.1], [15, 21.2], [12, 24.9], [10, 28.5]];
+  var RT = ['zu', 'schlecht', 'mittel', 'gut'];
+  function mufDay(sfi){ return 10.5 + 0.21 * (sfi - 55); }
+  function hfRate(f, sfi, night){
+    var m = night ? Math.max(8, mufDay(sfi) * 0.55) : mufDay(sfi), r = f / m;
+    if(night){ if(f <= m * 0.9) return 3; if(f <= m) return 2; return 0; }
+    if(f < 6) return 1;
+    if(f > m) return 0;
+    if(f < 9) return r <= 0.9 ? 2 : 2;
+    return r <= 0.35 ? 2 : r <= 0.9 ? 3 : 2;
+  }
+  function rt(v){ return '<span class="rt r' + v + '">' + RT[v] + '</span>'; }
+  function wxRender(){
+    var sfi = wnum($('#w-sfi').value), kp = wnum($('#w-kp').value), flare = $('#w-flare').checked, c = wxCenter(), now = Date.now();
+    /* Kacheln */
+    var t = '';
+    t += lcd('Sonnenfluss (SFI)', sfi != null ? nf(sfi, 0) : '–', 'big');
+    t += lcd('Kp-Index', kp != null ? nf(kp, 1) : '–', 'big');
+    t += lcd('Röntgen (GOES)', wx.xr != null ? xrayClass(wx.xr) : '–');
+    t += lcd('Sonnenwind', wx.speed != null ? nf(wx.speed, 0) + ' km/s' : '–');
+    t += lcd('Bz (Magnetfeld)', wx.bz != null ? nf(wx.bz, 1) + ' nT' : '–');
+    var sc = wx.scales && wx.scales['0'] ? wx.scales['0'] : null, sc1 = wx.scales && wx.scales['1'] ? wx.scales['1'] : null;
+    function sv(o, k){ return o && o[k] && o[k].Scale != null ? k + o[k].Scale : '–'; }
+    t += lcd('NOAA jetzt (R/S/G)', sc ? sv(sc, 'R') + ' · ' + sv(sc, 'S') + ' · ' + sv(sc, 'G') : '–');
+    t += lcd('NOAA morgen (R/S/G)', sc1 ? sv(sc1, 'R') + ' · ' + sv(sc1, 'S') + ' · ' + sv(sc1, 'G') : '–');
+    $('#w-tiles').innerHTML = t;
+    /* Kurzwelle */
+    var hf = $('#w-hf'), sun = $('#w-sun'), best = $('#w-best');
+    if(!c){ sun.innerHTML = '<span class="err">Dein Locator oben ist ungültig. Ohne ihn lässt sich Tag und Nacht nicht bestimmen.</span>'; }
+    var el = c ? sunElev(c.lat, c.lon, now) : null, state = el == null ? 'day' : el > -0.833 ? 'day' : el < -6 ? 'night' : 'twi';
+    if(c){
+      var ev = sunEvents(c.lat, c.lon, now), fm = function(ms){ return ms ? new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '–'; };
+      sun.innerHTML = 'Bei ' + esc(c.grid) + ' ist es jetzt <b>' + (state === 'day' ? 'Tag' : state === 'night' ? 'Nacht' : 'Dämmerung (Greyline)') + '</b>. Nächster Sonnenaufgang ' + fm(ev.rise) + ' Uhr, Sonnenuntergang ' + fm(ev.set) + ' Uhr (Ortszeit deines Geräts).';
+    }
+    if(sfi == null){
+      hf.innerHTML = ''; best.innerHTML = '<span class="err">Trage oben den Sonnenfluss ein oder lade die Daten, dann erscheint die Bandübersicht.</span>';
+    } else {
+      var pen = kp != null ? (kp >= 7 ? 2 : kp >= 5 ? 1 : 0) : 0, fl = flare ? 2 : (wx.xr != null && wx.xr >= 1e-5 ? 1 : 0), h = '<thead><tr><th>Band</th><th>Tag</th><th>Nacht</th><th>Jetzt</th></tr></thead><tbody>', good = [];
+      HFB.forEach(function(b){
+        var f = b[1], d = Math.max(0, hfRate(f, sfi, false) - pen), n = Math.max(0, hfRate(f, sfi, true) - pen), j;
+        if(state === 'day') j = Math.max(0, hfRate(f, sfi, false) - pen - (fl ? Math.min(2, fl) : 0));
+        else if(state === 'night') j = n;
+        else j = f <= 10.2 ? Math.min(3, Math.max(hfRate(f, sfi, false), hfRate(f, sfi, true)) - pen + (hfRate(f, sfi, true) >= 2 ? 0 : 0)) : Math.max(0, hfRate(f, sfi, false) - pen);
+        j = Math.max(0, Math.min(3, j));
+        if(j >= 3) good.push(b[0] + ' m');
+        h += '<tr><td class="mono">' + b[0] + ' m<br><span class="muted small">' + nf(f, f < 10 ? 2 : 1) + ' MHz</span></td><td>' + rt(d) + '</td><td>' + rt(n) + '</td><td>' + rt(j) + '</td></tr>';
+      });
+      hf.innerHTML = h + '</tbody>';
+      var msg = good.length ? 'Jetzt am besten: <b>' + esc(good.join(', ')) + '</b>.' : 'Jetzt gibt es auf Kurzwelle keine klar guten Bänder (Weitverkehr).';
+      if(pen) msg += ' Geomagnetisch gestört (Kp ' + nf(kp, 1) + '): alle Bewertungen sind um ' + pen + ' Stufe(n) gesenkt.';
+      if(fl && state !== 'night') msg += ' Ein Flare dämpft gerade die Tagseite der Erde (Kurzwellen-Ausfall).';
+      best.innerHTML = msg;
+    }
+    wxVhf(kp, c, now);
+  }
+  var SHOWERS = [['Quadrantiden', 1, 4, 80, 2], ['Lyriden', 4, 22, 18, 2], ['Eta-Aquariden', 5, 6, 50, 4], ['Arietiden (Tagesstrom)', 6, 7, 54, 4], ['Perseiden', 8, 12, 100, 4], ['Draconiden', 10, 8, 10, 1], ['Orioniden', 10, 21, 20, 3], ['Leoniden', 11, 17, 15, 2], ['Geminiden', 12, 14, 150, 4], ['Ursiden', 12, 22, 10, 2]];
+  function wxShowers(now){
+    var y = new Date(now).getUTCFullYear(), act = [], next = null, nd = 1e9;
+    SHOWERS.forEach(function(s){
+      [y - 1, y, y + 1].forEach(function(yy){
+        var d = (Date.UTC(yy, s[1] - 1, s[2], 12) - now) / 86400000;
+        if(Math.abs(d) <= s[4] + 0.5) act.push({ name: s[0], d: d, zhr: s[3] });
+        if(d > -s[4] - 0.5 && d < nd){ nd = d; next = { name: s[0], d: d, zhr: s[3] }; }
+      });
+    });
+    return { act: act, next: next };
+  }
+  function lv(n){ return ['gering', 'normal', 'erhöht', 'hoch'][n]; }
+  function wxVhf(kp, c, now){
+    var m = new Date(now).getUTCMonth() + 1, rows = [], tr = wx.tropo, trNow = null, trBest = null, trRate = null;
+    if(tr){
+      trNow = tr[0]; trBest = tr.reduce(function(a, b){ return b.lapse < a.lapse ? b : a; }, tr[0]);
+      trRate = function(l){ return l < 0 ? 3 : l < 3 ? 2 : l < 5.5 ? 1 : 0; };
+    }
+    function trTxt(shift){
+      if(!tr) return wx.tropo === null && wxCenter() ? 'Keine Wetterdaten (Quelle nicht erreichbar oder Ort zu hoch gelegen).' : 'Locator ungültig.';
+      var a = Math.max(0, trRate(trNow.lapse) - shift), b = Math.max(0, trRate(trBest.lapse) - shift);
+      return 'Jetzt: <b>' + lv(a) + '</b> (Luftdruck ' + nf(trNow.p, 0) + ' hPa, Temperaturabnahme ' + nf(trNow.lapse, 1) + ' K/km). Stärkste Neigung in den nächsten 24 h: <b>' + lv(b) + '</b> gegen ' + new Date(trBest.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr.';
+    }
+    var es = (m >= 6 && m <= 7) ? 'Hochsaison der Sporadic-E-Ausbreitung' : (m === 5 || m === 8) ? 'Sporadic-E-Saison' : (m === 12 || m === 1) ? 'kleine Wintersaison der Sporadic-E-Ausbreitung' : 'Sporadic E eher selten';
+    var ms = wxShowers(now), msTxt = ms.act.length ? 'Aktiv: <b>' + ms.act.map(function(a){ return esc(a.name); }).join(', ') + '</b> (bis etwa ' + ms.act[0].zhr + ' Sternschnuppen pro Stunde im Maximum).' : (ms.next ? 'Nächster großer Strom: ' + esc(ms.next.name) + ' in ca. ' + nf(Math.round(ms.next.d), 0) + ' Tagen.' : '');
+    msTxt += ' Meteorscatter geht auch ohne Schauer, am besten am frühen Morgen.';
+    var au = kp == null ? 'Kp unbekannt.' : kp >= 7 ? '<b>Aurora-Ausbreitung sehr wahrscheinlich</b> (Antenne nach Norden, CW oder SSB klingt rau).' : kp >= 6 ? '<b>Aurora-Ausbreitung möglich</b>, in Norddeutschland eher als im Süden.' : kp >= 5 ? 'Nur im hohen Norden (Skandinavien) wahrscheinlich.' : 'Unwahrscheinlich.';
+    rows.push(['6 m (50 MHz)', 'Sporadic E: ' + es + '. Echtzeit-Hinweise geben Baken und Meldungen (DX-Cluster, PSK Reporter). F2-Ausbreitung nur bei sehr hoher Sonnenaktivität.']);
+    rows.push(['2 m (144 MHz) · Tropo', trTxt(0)]);
+    rows.push(['2 m · Meteorscatter', msTxt]);
+    rows.push(['2 m · Aurora', au]);
+    rows.push(['70 cm (432 MHz) · Tropo', trTxt(1) + ' Auf 70 cm braucht es stärkere Inversionen, deshalb eine Stufe niedriger bewertet.']);
+    rows.push(['70 cm · Meteorscatter, Aurora', 'Meteorscatter geht nur mit viel Leistung und kurzen Pings in den starken Strömen. Aurora ist hier nur bei außergewöhnlichen Stürmen (Kp 8 bis 9) ein Thema.']);
+    $('#w-vhf').innerHTML = rows.map(function(r){ return '<div class="vr"><div class="vh">' + esc(r[0]) + '</div><div class="vt">' + r[1] + '</div></div>'; }).join('');
+  }
+  ['#w-sfi', '#w-kp'].forEach(function(id){ $(id).addEventListener('input', function(){ wx.manual = true; wxRender(); }); });
+  $('#w-flare').addEventListener('change', wxRender);
+  $('#w-go').addEventListener('click', wxLoad);
+  function wxShow(){
+    wxRender();
+    if(Date.now() - wx.loadedAt > 10 * 60 * 1000 && !wx.manual) wxLoad();
   }
 
   /* ---------- Rufzeichen ---------- */
