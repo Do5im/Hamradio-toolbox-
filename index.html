@@ -10,6 +10,7 @@
   --lcd-bg:#141b17; --lcd-ink:#ffb23e; --lcd-dim:#a88040;
   --ok:#23764a; --bad:#b3261e;
   --sea:#cfe0e6; --land:#f4f2e9; --coast:#7f969c; --mark2:#1d5fa8;
+  --c-ft:#3f7d20; --c-sstv:#127a62; --c-morse:#b3261e; --c-loc:#1d5fa8; --c-call:#a84f00; --c-rel:#7b4bb3; --c-wx:#b06f00;
   --f-head:'IBM Plex Sans Condensed','Arial Narrow',system-ui,sans-serif;
   --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
@@ -21,6 +22,7 @@
     --lcd-bg:#0a0f0c; --lcd-ink:#ffb23e; --lcd-dim:#a88040;
     --ok:#5fd08f; --bad:#ff8a80;
     --sea:#0d1a20; --land:#202c27; --coast:#4d6660; --mark2:#6cb6ff; color-scheme:dark;
+    --c-ft:#9ad66b; --c-sstv:#5fd0b0; --c-morse:#ff8a80; --c-loc:#6cb6ff; --c-call:#ffb23e; --c-rel:#c3a1f0; --c-wx:#ffd166;
   }
 }
 :root[data-theme="dark"]{
@@ -29,26 +31,57 @@
   --lcd-bg:#0a0f0c; --lcd-ink:#ffb23e; --lcd-dim:#a88040;
   --ok:#5fd08f; --bad:#ff8a80;
     --sea:#0d1a20; --land:#202c27; --coast:#4d6660; --mark2:#6cb6ff; color-scheme:dark;
+    --c-ft:#9ad66b; --c-sstv:#5fd0b0; --c-morse:#ff8a80; --c-loc:#6cb6ff; --c-call:#ffb23e; --c-rel:#c3a1f0; --c-wx:#ffd166;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 32px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .wrap{max-width:760px;margin:0 auto}
-header.top{padding-top:18px;display:flex;flex-direction:column;gap:12px}
-.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-h1{font-family:var(--f-head);font-weight:600;font-size:26px;letter-spacing:.01em;margin:0}
-.brand span{color:var(--muted);font-size:13px}
-.me{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.me small{grid-column:1/-1;color:var(--muted);font-size:12px;margin-top:-4px}
 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-family:var(--f-head);font-weight:500;letter-spacing:.06em;text-transform:uppercase;min-width:0}
 input,select,textarea{font:inherit;font-family:var(--f-mono);font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-width:0;text-transform:none;letter-spacing:0}
 textarea{resize:vertical;min-height:84px}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);margin-top:14px;border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-nav.tabs::-webkit-scrollbar{display:none}
-nav.tabs button{flex:0 0 auto;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font-family:var(--f-head);font-weight:600;font-size:16px;padding:10px 12px 8px;cursor:pointer}
-nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);display:flex;align-items:center;gap:4px;padding:10px 0 8px;margin-bottom:8px;border-bottom:1px solid transparent}
+header.top.inpanel{border-bottom-color:var(--line)}
+.brand{display:flex;flex-direction:column;min-width:0;flex:1}
+h1{font-family:var(--f-head);font-weight:600;font-size:24px;letter-spacing:.01em;margin:0;line-height:1.2;overflow-wrap:anywhere}
+.brand span{color:var(--muted);font-size:13px}
+.icon-btn{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ink);border-radius:12px;cursor:pointer;padding:0}
+.icon-btn:hover{background:var(--surface)}
+.icon-btn:active{background:var(--accent-soft)}
+#back{margin-left:-10px}
+.menu-wrap{position:relative;flex:none}
+.menu{position:absolute;right:0;top:calc(100% + 4px);min-width:210px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.22);z-index:20;display:flex;flex-direction:column}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;color:var(--ink);font:inherit;font-size:15px;padding:11px 12px;border-radius:8px;cursor:pointer}
+.menu button:hover,.menu button:focus-visible{background:var(--accent-soft)}
+.menu .ic{width:20px;height:20px;color:var(--muted)}
+.me-chip{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 12px;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.me-chip .ic{width:18px;height:18px;color:var(--accent)}
+.me-chip:hover{border-color:var(--accent)}
+.welcome{border-color:var(--accent);background:var(--accent-soft)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:600px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{--tc:var(--accent);display:flex;flex-direction:column;align-items:flex-start;gap:12px;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:136px;cursor:pointer;min-width:0;transition:transform .12s,border-color .12s,box-shadow .12s}
+.tile:hover{border-color:var(--tc);box-shadow:0 4px 16px rgba(0,0,0,.1)}
+.tile:active{transform:scale(.98)}
+.tile .cic{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--tc);background:var(--accent-soft);background:color-mix(in srgb,var(--tc) 15%,var(--surface))}
+.tile .cic .ic{width:26px;height:26px}
+.tile b{font-family:var(--f-head);font-weight:600;font-size:18px;letter-spacing:.01em;display:block;line-height:1.2}
+.tile small{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-top:3px}
+.tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:16px;min-height:0;box-shadow:inset 4px 0 0 var(--tc)}
+.tile.wide:hover{box-shadow:inset 4px 0 0 var(--tc),0 4px 16px rgba(0,0,0,.1)}
+.foot{color:var(--muted);font-size:12px;margin:6px 0 0}
+.ov{position:fixed;inset:0;z-index:50;background:rgba(10,15,12,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+@media (min-width:600px){.ov{align-items:center}.sheet{border-radius:18px;padding-bottom:16px}}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sheet-h h2{margin:0;font-family:var(--f-head);font-size:20px;font-weight:600}
+.sheet h3{margin:4px 0 0;font-family:var(--f-head);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sheet ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.sheet p{margin:0}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}}
 main{padding-top:16px;display:flex;flex-direction:column;gap:14px}
 .panel[hidden]{display:none}
 .panel{display:flex;flex-direction:column;gap:14px}
@@ -148,17 +181,30 @@ footer{margin-top:20px;color:var(--muted);font-size:12px}
 </style>
 
 <div class="wrap">
-<header class="top">
-  <div class="brand"><h1>Funk-Toolbox</h1><span>Amateurfunk-Helfer für unterwegs</span></div>
-  <div class="me">
-    <label>Mein Rufzeichen<input id="my-call" value="DL1ABC" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
-    <label>Mein Locator<input id="my-grid" value="JO62qm" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
-    <small>Beispielwerte, bitte durch deine eigenen ersetzen. Sie werden in diesem Browser gemerkt.</small>
+<header class="top" id="topbar">
+  <button class="icon-btn" id="back" type="button" aria-label="Zurück zur Startseite" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+  <div class="brand"><h1 id="h-title">Funk-Toolbox</h1><span id="h-sub">Amateurfunk-Helfer für unterwegs</span></div>
+  <div class="menu-wrap">
+    <button class="icon-btn" id="menu-btn" type="button" aria-label="Menü" aria-haspopup="menu" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/></svg></button>
+    <div class="menu" id="menu" role="menu" hidden>
+      <button type="button" role="menuitem" id="mi-set"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Einstellungen</button>
+      <button type="button" role="menuitem" id="mi-info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>Info und Quellen</button>
+    </div>
   </div>
-  <nav class="tabs" role="tablist" aria-label="Funktionen" id="tabs"></nav>
 </header>
 
 <main>
+<!-- START -->
+<section class="panel" id="home">
+  <div class="card welcome" id="home-hint" hidden>
+    <p><b>Willkommen!</b> Trage zuerst dein Rufzeichen und deinen Locator ein. Dann passen Entfernungen, Relais in der Nähe und das Funkwetter zu deinem Standort.</p>
+    <div class="btns"><button class="btn" id="hint-set" type="button">Einstellungen öffnen</button></div>
+  </div>
+  <button class="me-chip" id="me-chip" type="button" aria-label="Rufzeichen und Locator ändern"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span id="me-txt"></span></button>
+  <div class="tiles" id="tiles"></div>
+  <p class="foot">Angaben ohne Gewähr. Frequenzen und Bandpläne vor dem Betrieb gegen den aktuellen Bandplan prüfen.</p>
+</section>
+
 <!-- LOCATOR -->
 <section class="panel" id="p-locator" hidden>
   <div class="card">
@@ -465,7 +511,31 @@ footer{margin-top:20px;color:var(--muted);font-size:12px}
   </div>
 </section>
 </main>
-<footer>Angaben ohne Gewähr. Frequenzen und Bandpläne vor dem Betrieb gegen den aktuellen Bandplan prüfen.</footer>
+<div class="ov" id="set-ov" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="set-h">
+    <div class="sheet-h"><h2 id="set-h">Einstellungen</h2><button class="icon-btn" id="set-x" type="button" aria-label="Schließen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label>Mein Rufzeichen<input id="my-call" value="DL1ABC" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+    <label>Mein Locator<input id="my-grid" value="JO62qm" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+    <p class="small" id="set-info"></p>
+    <p class="small muted">Beide Werte werden nur in diesem Browser gespeichert. Sie bestimmen Entfernungen, die Karte, die Relais in der Nähe und das Funkwetter. Für die Relais- und Wetterabfrage geht dein Standort gerundet an die jeweiligen Dienste (Hinweis im jeweiligen Reiter).</p>
+    <div class="btns"><button class="btn" id="set-ok" type="button">Fertig</button></div>
+  </div>
+</div>
+<div class="ov" id="info-ov" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="info-h">
+    <div class="sheet-h"><h2 id="info-h">Info und Quellen</h2><button class="icon-btn" id="info-x" type="button" aria-label="Schließen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="small">Angaben ohne Gewähr. Frequenzen und Bandpläne vor dem Betrieb gegen den aktuellen Bandplan prüfen. Senden nur mit gültiger Amateurfunkzulassung.</p>
+    <h3>Quellen</h3>
+    <ul class="small muted">
+      <li>FT4- und FT8-Verfahren nach der Bibliothek ft8_lib (MIT-Lizenz)</li>
+      <li>Küstenlinien der Karte: Natural Earth (gemeinfrei)</li>
+      <li>Relaisdaten: 12db.de</li>
+      <li>Sonne und Magnetfeld: NOAA Space Weather Prediction Center</li>
+      <li>Wetterdaten für Tropo: Open-Meteo.com (CC BY 4.0)</li>
+    </ul>
+    <div class="btns"><button class="btn" id="info-ok" type="button">Schließen</button></div>
+  </div>
+</div>
 </div>
 
 <script>
@@ -2157,27 +2227,101 @@ var FT_MODES = {
   var myCall = $('#my-call'), myGrid = $('#my-grid');
   myCall.value = load('ft_call', myCall.value); myGrid.value = load('ft_grid', myGrid.value);
 
-  /* ---------- Reiter ---------- */
-  var TABS = [['locator','Locator'],['rufzeichen','Rufzeichen'],['relais','Relais'],['wetter','Funkwetter'],['sstv','SSTV'],['morse','Morse'],['ft4','FT4/FT8']];
-  var tabs = $('#tabs');
+  /* ---------- Startseite, Kacheln, Menü ---------- */
+  function ic(inner){ return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>'; }
+  var ICONS = {
+    ft4: ic('<path d="M3 12h3l2.5-7 3 14 3-10 1.5 3H21"/>'),
+    sstv: ic('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>'),
+    morse: ic('<circle cx="5" cy="12" r="1.9" fill="currentColor" stroke="none"/><rect x="9" y="10.3" width="6.5" height="3.4" rx="1.7" fill="currentColor" stroke="none"/><circle cx="19.5" cy="12" r="1.9" fill="currentColor" stroke="none"/>'),
+    locator: ic('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
+    rufzeichen: ic('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.6-1.7 5.4-1.7 6 0M14 10h4M14 13.5h4"/>'),
+    relais: ic('<circle cx="12" cy="8" r="1.5"/><path d="M8.3 4.8a5.4 5.4 0 0 0 0 6.4M15.7 4.8a5.4 5.4 0 0 1 0 6.4M5.7 2.7a8.8 8.8 0 0 0 0 10.6M18.3 2.7a8.8 8.8 0 0 1 0 10.6M12 9.8l-3.6 11.2M12 9.8l3.6 11.2M9.7 16.5h4.6M7.5 21h9"/>'),
+    wetter: ic('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/>')
+  };
+  var TABS = [
+    { id: 'ft4', title: 'FT4 und FT8', sub: 'Digitaler Chat mit Mikrofon und Sendeton', tc: 'ft', wide: true },
+    { id: 'sstv', title: 'SSTV', sub: 'Bilder senden und empfangen', tc: 'sstv' },
+    { id: 'morse', title: 'Morse', sub: 'Geben, lesen und üben', tc: 'morse' },
+    { id: 'locator', title: 'Locator', sub: 'Karte, Koordinaten, Entfernung', tc: 'loc' },
+    { id: 'rufzeichen', title: 'Rufzeichen', sub: 'Land und Herkunft', tc: 'call' },
+    { id: 'relais', title: 'Relais', sub: '2 m und 70 cm in der Nähe', tc: 'rel' },
+    { id: 'wetter', title: 'Funkwetter', sub: '160 m bis 70 cm', tc: 'wx' }
+  ];
+  var cur = '', tilesEl = $('#tiles');
   TABS.forEach(function(t){
     var b = document.createElement('button');
-    b.type = 'button'; b.setAttribute('role','tab'); b.id = 't-'+t[0]; b.textContent = t[1];
-    b.addEventListener('click', function(){ location.hash = t[0]; show(t[0]); });
-    tabs.appendChild(b);
+    b.type = 'button'; b.className = 'tile' + (t.wide ? ' wide' : ''); b.id = 'tile-' + t.id;
+    b.style.setProperty('--tc', 'var(--c-' + t.tc + ')');
+    b.innerHTML = '<span class="cic">' + ICONS[t.id === 'ft4' ? 'ft4' : t.id] + '</span><span><b>' + esc(t.title) + '</b><small>' + esc(t.sub) + '</small></span>';
+    b.addEventListener('click', function(){ go(t.id); });
+    tilesEl.appendChild(b);
   });
+  function tabById(id){ return TABS.filter(function(t){ return t.id === id; })[0]; }
+  function go(id){ try{ location.hash = id || 'home'; }catch(e){} show(id); }
   function show(id){
-    if(!TABS.some(function(t){ return t[0]===id; })) id = 'locator';
-    TABS.forEach(function(t){
-      $('#p-'+t[0]).hidden = t[0]!==id;
-      $('#t-'+t[0]).setAttribute('aria-selected', t[0]===id ? 'true':'false');
-    });
+    if(!tabById(id)) id = '';
+    var changed = id !== cur;
+    cur = id;
+    TABS.forEach(function(t){ $('#p-' + t.id).hidden = t.id !== id; });
+    $('#home').hidden = id !== '';
+    $('#back').hidden = id === '';
+    $('#h-sub').hidden = id !== '';
+    $('#h-title').textContent = id ? tabById(id).title : 'Funk-Toolbox';
+    $('#topbar').classList.toggle('inpanel', id !== '');
+    if(changed){ try{ window.scrollTo(0, 0); }catch(e){} }
     if(id==='ft4') tick();
     if(id==='locator') mapDraw();
     if(id==='relais') relShow();
     if(id==='wetter') wxShow();
   }
-  window.addEventListener('hashchange', function(){ show(location.hash.slice(1)); });
+  window.addEventListener('hashchange', function(){ var h = location.hash.slice(1); if(h === 'home') h = ''; if(h !== cur) show(h); });
+  $('#back').addEventListener('click', function(){ go(''); });
+
+  /* Menü und Dialoge */
+  var menuBtn = $('#menu-btn'), menuEl = $('#menu'), sheetOpener = null;
+  function menuOpen(o){
+    menuEl.hidden = !o; menuBtn.setAttribute('aria-expanded', o ? 'true' : 'false');
+    if(o) $('#mi-set').focus();
+  }
+  menuBtn.addEventListener('click', function(e){ e.stopPropagation(); menuOpen(menuEl.hidden); });
+  document.addEventListener('click', function(e){ if(!menuEl.hidden && !menuEl.contains(e.target)) menuOpen(false); });
+  function sheetOpen(id, focusSel, opener){
+    menuOpen(false);
+    sheetOpener = opener || menuBtn;
+    var ov = $(id); ov.hidden = false;
+    var f = $(focusSel); if(f) f.focus();
+  }
+  function sheetClose(id){
+    var ov = $(id); if(ov.hidden) return;
+    ov.hidden = true;
+    if(sheetOpener){ try{ sheetOpener.focus(); }catch(e){} }
+  }
+  function sheetsClose(){ sheetClose('#set-ov'); sheetClose('#info-ov'); }
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){
+      if(!menuEl.hidden){ menuOpen(false); menuBtn.focus(); return; }
+      sheetsClose();
+    }
+    if(e.key === 'Tab'){
+      var ov = !$('#set-ov').hidden ? $('#set-ov') : (!$('#info-ov').hidden ? $('#info-ov') : null);
+      if(!ov) return;
+      var f = ov.querySelectorAll('input,button'); if(!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+    }
+  });
+  ['#set-ov', '#info-ov'].forEach(function(id){
+    $(id).addEventListener('click', function(e){ if(e.target === this) sheetClose(id); });
+  });
+  $('#mi-set').addEventListener('click', function(){ sheetOpen('#set-ov', '#my-call', menuBtn); });
+  $('#mi-info').addEventListener('click', function(){ sheetOpen('#info-ov', '#info-ok', menuBtn); });
+  $('#me-chip').addEventListener('click', function(){ sheetOpen('#set-ov', '#my-call', $('#me-chip')); });
+  $('#hint-set').addEventListener('click', function(){ sheetOpen('#set-ov', '#my-call', $('#hint-set')); });
+  $('#set-x').addEventListener('click', function(){ sheetClose('#set-ov'); });
+  $('#set-ok').addEventListener('click', function(){ sheetClose('#set-ov'); });
+  $('#info-x').addEventListener('click', function(){ sheetClose('#info-ov'); });
+  $('#info-ok').addEventListener('click', function(){ sheetClose('#info-ov'); });
 
   /* ---------- Locator ---------- */
   function renderGrid(){
@@ -2198,7 +2342,7 @@ var FT_MODES = {
   function renderDist(){
     $('#d-a').value = myGrid.value;
     var a = gridToLatLon(myGrid.value), b = gridToLatLon($('#d-b').value), o = $('#d-out');
-    if(!a || !b){ o.innerHTML = '<p class="err">'+(!a?'Mein Locator oben ist ungültig. ':'')+(!b?'Der Locator der Gegenstation ist ungültig.':'')+'</p>'; mapAfter('dist'); return; }
+    if(!a || !b){ o.innerHTML = '<p class="err">'+(!a?'Dein Locator in den Einstellungen ist ungültig. ':'')+(!b?'Der Locator der Gegenstation ist ungültig.':'')+'</p>'; mapAfter('dist'); return; }
     var r = distBear(a,b);
     o.innerHTML = '<div class="lcds">'+
       lcd('Entfernung', nf(r.km,0)+' km','big')+
@@ -2477,7 +2621,7 @@ var FT_MODES = {
   }
   function relCenterInfo(){
     var c = relCenter(), el = $('#r-center');
-    if(!c){ el.innerHTML = '<span class="err">Dein Locator oben ist ungültig. Korrigiere ihn oder nutze den GPS-Standort.</span>'; return; }
+    if(!c){ el.innerHTML = '<span class="err">Dein Locator in den Einstellungen ist ungültig. Korrigiere ihn dort oder nutze den GPS-Standort.</span>'; return; }
     el.textContent = 'Mittelpunkt: ' + c.label;
     if(rel.src === 'gps'){
       var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = 'Als meinen Locator übernehmen'; b.style.marginLeft = '8px';
@@ -2792,7 +2936,7 @@ var FT_MODES = {
     $('#w-tiles').innerHTML = t;
     /* Kurzwelle */
     var hf = $('#w-hf'), sun = $('#w-sun'), best = $('#w-best');
-    if(!c){ sun.innerHTML = '<span class="err">Dein Locator oben ist ungültig. Ohne ihn lässt sich Tag und Nacht nicht bestimmen.</span>'; }
+    if(!c){ sun.innerHTML = '<span class="err">Dein Locator in den Einstellungen ist ungültig. Ohne ihn lässt sich Tag und Nacht nicht bestimmen.</span>'; }
     var el = c ? sunElev(c.lat, c.lon, now) : null, state = el == null ? 'day' : el > -0.833 ? 'day' : el < -6 ? 'night' : 'twi';
     if(c){
       var ev = sunEvents(c.lat, c.lon, now), fm = function(ms){ return ms ? new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '–'; };
@@ -3592,12 +3736,24 @@ var FT_MODES = {
   /* ---------- Gemeinsame Eingaben ---------- */
   function onMe(){
     save('ft_call', myCall.value); save('ft_grid', myGrid.value);
-    renderDist(); renderSide();
+    renderDist(); renderSide(); meRefresh();
+  }
+  function meRefresh(){
+    var c = myCall.value.trim().toUpperCase(), g = myGrid.value.trim(), p = null, a = gridToLatLon(g), t = [];
+    $('#me-txt').textContent = (c || 'Rufzeichen') + ' · ' + (g || 'Locator');
+    $('#home-hint').hidden = load('ft_call', null) !== null;
+    if(c){ try{ p = parseCall(c); }catch(e){} t.push(p && p.hit ? esc(c) + ' · ' + esc(p.hit.entry[0]) : esc(c)); }
+    t.push(a ? esc(g) + ' · ' + nf(Math.abs(a.lat), 2) + '° ' + (a.lat >= 0 ? 'N' : 'S') + ', ' + nf(Math.abs(a.lon), 2) + '° ' + (a.lon >= 0 ? 'O' : 'W') : '<span class="err">Locator ungültig, Beispiel JO62 oder JO62qm</span>');
+    $('#set-info').innerHTML = t.join('<br>');
+    if(cur === 'relais') relCenterInfo();
+    if(cur === 'wetter') wxRender();
+    if(cur === 'locator') mapDraw();
   }
   myCall.addEventListener('input', onMe); myGrid.addEventListener('input', onMe);
 
   renderGrid(); renderLL(); renderDist(); renderCall(); renderLand(); renderSSTV(); renderSDur();
   renderMorse(); renderSide(); renderThread();
-  show(location.hash.slice(1) || 'locator');
+  meRefresh();
+  (function(){ var h = location.hash.slice(1); show(h === 'home' ? '' : h); })();
 })();
 </script>
